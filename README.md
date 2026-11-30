@@ -33,6 +33,7 @@ go into whichever system the developer chooses.
 
 | What you are doing | Read this |
 |---|---|
+| **Latest update (1 Dec 2026): Executive Coaching photos, new Coaching Workshop content, new Talk That Helps page** | **[`HANDOVER-DEC-2026.md`](HANDOVER-DEC-2026.md)** |
 | **Our Social Foundation + its two camp pages, in WordPress** | **[`wordpress/README.md`](wordpress/README.md)** — page templates, the functions file, and the steps |
 | **Our Social Foundation + its two camp pages, in Laravel** | **[`laravel/README.md`](laravel/README.md)** — Blade views, the three routes, and the steps |
 | Converting the rest of the site to Blade | **[`src/HANDOFF.md`](src/HANDOFF.md)** |
@@ -49,7 +50,7 @@ The short version:
    the HTML is absolute (`/assets/css/main.css`), so update the prefix once if you
    move it.
 2. **Layout** — the `<head>`, top bar, header and footer are **byte-identical on all
-   623 pages**. Lift them once from any `index.html` into `layouts/app.blade.php`.
+   624 pages**. Lift them once from any `index.html` into `layouts/app.blade.php`.
    Only `<title>` and the meta description change per page, so make those
    `@section` variables.
 3. **Views** — everything inside `<main>` becomes one view's `@section('content')`.
@@ -76,7 +77,7 @@ same chrome (`header.php` / `footer.php`). Also covered in `HANDOFF.md`.
 ## What is in this repo
 
 ```
-dist/                        THE DELIVERABLE — 623 pages, one folder per URL
+dist/                        THE DELIVERABLE — 624 pages, one folder per URL
   about-us/index.html          (so /about-us is dist/about-us/index.html)
   assets/css/main.css          the whole design system, one file
   assets/js/main.js            all behaviour and animation, plain JS
@@ -89,8 +90,8 @@ src/content/pages.json       every page's copy, crawled verbatim from the live s
 src/build.py                 pages.json -> dist/
 src/pages_custom.py          the hand-designed page templates
 src/verify.py                proves no original wording was lost
-laravel/                     Blade views + routes for Our Social Foundation (see laravel/README.md)
-wordpress/                   WordPress page templates for Our Social Foundation (see wordpress/README.md)
+laravel/                     Blade views + routes for Our Social Foundation, Leading with Impact, Talk That Helps
+wordpress/                   WordPress page templates for Our Social Foundation, Leading with Impact, Talk That Helps
 vercel.json                  tells the preview host the site lives in dist/
 ```
 

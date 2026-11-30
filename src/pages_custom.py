@@ -2088,32 +2088,227 @@ def calendar_page(page):
 RENDERERS['/events/calendar'] = calendar_page
 
 
-# ====================================================================== Coaching Workshop: the culture section (photo + text + Jack Welch quote)
-def workshop_page(page):
-    """The 'Strengthen Your Organization's Coaching Culture' section: heading and the two paragraphs beside the
-    photo, then the quote across the full width with the closing line under it."""
-    page = dict(page)
-    page['content'] = page['content'].replace(
-        SITE + '/public/storage/featured_image1/26/video-gallery-img-4.jpg', '/assets/img/workshop-culture.jpg')
-    html_text = smart_page(page)
-    m = re.search(r'<div class="lp-block lp-block--feature"><div class="feature-row([^"]*)">'
-                  r'<div class="feature-row__media media" data-reveal="scale"><img src="/assets/img/workshop-culture\.jpg"[^>]*></div>'
-                  r'<div class="prose" data-auto-reveal>(.*?)</div></div></div>', html_text, re.S)
-    if not m:
-        print('!! workshop culture section not found'); return html_text
-    inner = m.group(2)
-    q = re.search(r'<div class="pull[^"]*"[^>]*>.*?</div>', inner, re.S)
-    if not q:
-        print('!! workshop quote not found'); return html_text
-    before, after = inner[:q.start()], inner[q.end():]
-    block = ('<div class="lp-block lp-block--feature"><div class="feature-row' + m.group(1) + '">'
-             '<div class="feature-row__media media" data-reveal="scale"><img src="/assets/img/workshop-culture.jpg" alt="" loading="lazy" data-parallax="18"></div>'
-             '<div class="prose" data-auto-reveal>' + before + '</div></div>'
-             '<div class="culture-quote">' + q.group(0) + '</div>'
-             + (('<div class="prose prose--wide culture-close" data-auto-reveal>' + after + '</div>') if after.strip() else '') + '</div>')
-    return html_text[:m.start()] + block + html_text[m.end():]
+# ====================================================================== Coaching Workshop: Leading with Impact (client document, Nov 2026)
+LWI_PHOTOS = ['lwi-coach-like', 'lwi-listening', 'lwi-acknowledgement', 'lwi-90-second', 'lwi-teamshift']
+CHECK = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 10.5l3.2 3.2L15 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
 
-RENDERERS['/coaching-skill-training-course-and-workshop'] = workshop_page
+
+def _slug(t):
+    return re.sub(r'[^a-z0-9]+', '-', _plain(t).lower().replace('™', '')).strip('-')
+
+
+def _lwi_programmes(page):
+    """The document as five programmes: title, tagline, opening paragraphs, the outcomes list with the
+    line that introduces it, the four capabilities (title + text) with their heading, and the closing line."""
+    progs = []
+    for n in top_nodes(page['content']):
+        nm = getattr(n, 'name', None)
+        if not _txt(n):
+            continue
+        if nm == 'h2':
+            progs.append({'title': _inner(n), 'tagline': '', 'intro': [], 'lead': '', 'outcomes': [],
+                          'build': '', 'caps': [], 'closing': ''})
+            continue
+        if not progs:
+            continue
+        g = progs[-1]
+        if nm == 'h3':
+            g['tagline'] = _inner(n)
+        elif nm == 'ul':
+            last = g['intro'].pop() if g['intro'] else ''
+            if _plain(last).endswith(':'):
+                k = last.rfind('. ')                   # a long paragraph ends with the line that opens the list
+                if k > 0 and len(_plain(last)) > 160:
+                    g['intro'].append(last[:k + 1]); last = last[k + 2:]
+                g['lead'] = last
+            elif last:
+                g['intro'].append(last)
+            g['outcomes'] = [_inner(li) for li in n.find_all('li', recursive=False)]
+        elif nm == 'h4' or (nm == 'p' and g['outcomes'] and not g['caps'] and _txt(n).endswith(':')):
+            g['build'] = _inner(n)
+        elif nm == 'ol':
+            for li in n.find_all('li', recursive=False):
+                st = li.find('strong')
+                title = _inner(st) if st else ''
+                if st: st.extract()
+                g['caps'].append((title, _inner(li)))
+        elif nm == 'p':
+            if g['caps']:
+                g['closing'] = _inner(n)
+            else:
+                g['intro'].append(_inner(n))
+    return progs
+
+
+def leading_with_impact(page):
+    """Leading with Impact: an index of the five programmes under the hero, then each programme as
+    a photo-and-text section (with its outcomes list) followed by its four capabilities on the same
+    numbered green cards as What We Stand For, and its closing line."""
+    progs = _lwi_programmes(page)
+    if len(progs) != 5 or not all(g['caps'] and g['outcomes'] and g['closing'] for g in progs):
+        print('!! leading with impact: the document no longer has the expected shape')
+        return smart_page(page)
+
+    index = ''.join(
+        '<a class="card lwi-index__card" href="#' + _slug(g['title']) + '" data-reveal>'
+        '<span class="stand__num">0' + str(i + 1) + '</span><h3>' + g['title'] + '</h3>'
+        '<p>' + g['tagline'] + '</p></a>' for i, g in enumerate(progs))
+    body = subnav(page) + page_hero(page)
+    body += ('<section class="section section--white lwi-index"><div class="container">'
+             '<div class="lwi-index__grid" data-seq>' + index + '</div></div></section>')
+
+    for i, g in enumerate(progs):
+        outcomes = ('<div class="lwi-outcomes" data-reveal>'
+                    + ('<p class="lwi-outcomes__lead">' + g['lead'] + '</p>' if g['lead'] else '') +
+                    '<ul>' + ''.join('<li>' + CHECK + '<span>' + x + '</span></li>' for x in g['outcomes']) + '</ul></div>')
+        side = ('<div class="lwi-prog__side">'
+                '<div class="sf-split__media media" data-reveal="scale"><img src="/assets/img/' + LWI_PHOTOS[i] + '.jpg" alt="" loading="lazy" data-parallax="18"></div>'
+                + outcomes + '</div>')
+        body += ('<section class="section lwi-prog' + (' section--surface' if i % 2 else '') + '" id="' + _slug(g['title']) + '">'
+                 '<div class="container sf-split' + (' sf-split--flip' if i % 2 else '') + '">'
+                 + (side if i % 2 else '') +
+                 '<div class="sf-split__text">'
+                 '<span class="stand__num" data-reveal>0' + str(i + 1) + ' / 05</span>'
+                 '<h2 data-reveal>' + g['title'] + '</h2>'
+                 '<p class="sf-lead" data-reveal>' + g['tagline'] + '</p>'
+                 + ''.join('<p data-reveal>' + x + '</p>' for x in g['intro']) +
+                 '</div>'
+                 + ('' if i % 2 else side) +
+                 '</div></section>')
+        cards = ''.join('<div class="stand__card" data-reveal><span class="stand__num">0' + str(k + 1) + '</span>'
+                        '<h3>' + t + '</h3><p>' + x + '</p></div>' for k, (t, x) in enumerate(g['caps']))
+        body += ('<section class="section section--green stand lwi-build"><div class="container">'
+                 '<div class="section-head center" style="margin-inline:auto"><h3 class="lwi-build__head" data-reveal>' + g['build'] + '</h3></div>'
+                 '<div class="grid grid-4 stand__grid" data-seq>' + cards + '</div>'
+                 '<p class="stand__line lwi-build__close" data-reveal>' + re.sub(r'</?strong>', '', g['closing']) + '</p>'
+                 '</div></section>')
+    return layout(page, body)
+
+RENDERERS['/coaching-skill-training-course-and-workshop'] = leading_with_impact
+
+
+# ====================================================================== Talk That Helps (client document, Nov 2026)
+TTH_URL = '/pages/talk-that-helps'
+
+
+def _guide_form(button):
+    """The programme guide request: the same fields as the home page brochure form, so it can post to
+    the same controller; a hidden field names the programme."""
+    return ('<div class="form-stage" data-reveal>'
+            '<!-- CMS: programme guide form posts to backend (same fields as download_programpack); country list supplied by backend -->'
+            '<form action="" method="post" name="programme_guide">'
+            '<input name="down_username" placeholder="Name *" type="text">'
+            '<input name="down_email" placeholder="Email *" type="text">'
+            '<input name="down_number" placeholder="Mobile Number *" type="text">'
+            '<select name="down_country"><option value="">Select Country</option></select>'
+            '<input name="down_program" type="hidden" value="Talk That Helps">'
+            '<input name="recaptcha_token" type="hidden">'
+            '<button type="submit">' + button + '</button>'
+            '<p>By submitting this form, you acknowledge that Coach Masters Academy will use this information to contact you.</p>'
+            '</form></div>')
+
+
+def talk_that_helps(page):
+    """Talk That Helps: photo hero with the format line, then the document's six sections; the four
+    capabilities sit on the numbered green cards, and 'Request the Programme Guide' opens the form at the end."""
+    nodes = [n for n in top_nodes(page['content']) if _txt(n)]
+    head, secs = [], []
+    for n in nodes:
+        if getattr(n, 'name', None) == 'h2':
+            secs.append({'h2': _inner(n), 'nodes': []})
+        elif secs:
+            secs[-1]['nodes'].append(n)
+        else:
+            head.append(n)
+    if len(head) != 3 or len(secs) != 6:
+        print('!! talk that helps: the document no longer has the expected shape')
+        return smart_page(page)
+    sub, fmt, noreq = (_inner(n) for n in head)
+    CTA = 'Request the Programme Guide'
+
+    def paras(sec):
+        return [n for n in sec['nodes'] if getattr(n, 'name', None) == 'p' and _txt(n) != CTA]
+
+    def pairs(sec):                                    # (h3, paragraph) items, and the paragraphs before them
+        lead, items = [], []
+        for n in sec['nodes']:
+            if getattr(n, 'name', None) == 'h3':
+                items.append([_inner(n), ''])
+            elif items:
+                items[-1][1] = _inner(n)
+            else:
+                lead.append(_inner(n))
+        return lead, items
+
+    lead = (sub + '<span class="tth-format"><span class="ev-meta">' + _sf_meta(_plain(fmt)) + '</span>'
+            '<span class="tth-noreq">' + noreq + '</span></span>')
+    body = subnav(page) + page_hero(page, lead=lead)
+
+    # 1. when someone is struggling: the two paragraphs beside a photograph, and the guide button
+    s = secs[0]; ps = paras(s)
+    body += ('<section class="section tth-open"><div class="container sf-split">'
+             '<div class="sf-split__text"><h2 data-reveal>' + s['h2'] + '</h2>'
+             '<p class="sf-lead" data-reveal>' + _inner(ps[0]) + '</p>'
+             + ''.join('<p data-reveal>' + _inner(p) + '</p>' for p in ps[1:]) +
+             '<div data-reveal style="margin-top:28px">' + btn(CTA, '#programme-guide') + '</div></div>'
+             + _sf_photo('tth-workplace') +
+             '</div></section>')
+
+    # 2. what it takes: reading text beside the workshop circle, the last line set apart
+    s = secs[1]; ps = [_inner(p) for p in paras(s)]
+    body += ('<section class="section section--surface"><div class="container sf-split sf-split--flip">'
+             + _sf_photo('tth-circle') +
+             '<div class="sf-split__text"><h2 data-reveal>' + s['h2'] + '</h2>'
+             + ''.join('<p data-reveal>' + x + '</p>' for x in ps[:-1]) +
+             '<p class="sf-statement" data-reveal>' + ps[-1] + '</p></div>'
+             '</div></section>')
+
+    # 3. helping and coaching: the two strengths side by side, then the ACC framework and the aim
+    s = secs[2]; ps = [_inner(p) for p in paras(s)]
+    if len(ps) == 5:
+        mid = ('<div class="grid tth-pair" data-seq>'
+               + ''.join('<div class="card tth-pair__card" data-reveal><p>' + x + '</p></div>' for x in ps[1:3]) +
+               '</div>'
+               '<div class="ev-story__col tth-acc"><p class="sf-statement" data-reveal>' + ps[3] + '</p>'
+               '<p data-reveal>' + ps[4] + '</p></div>')
+        intro = '<p data-reveal>' + ps[0] + '</p>'
+    else:
+        mid, intro = ''.join('<p data-reveal>' + x + '</p>' for x in ps), ''
+    body += ('<section class="section section--white"><div class="container">'
+             '<div class="section-head center" style="margin-inline:auto"><h2 data-reveal>' + s['h2'] + '</h2>' + intro + '</div>'
+             + mid + '</div></section>')
+
+    # 4. what changes: the four capabilities on the numbered green cards
+    s = secs[3]; lead4, items = pairs(s)
+    cards = ''.join('<div class="stand__card" data-reveal><span class="stand__num">0' + str(k + 1) + '</span>'
+                    '<h3>' + t + '</h3><p>' + x + '</p></div>' for k, (t, x) in enumerate(items))
+    body += ('<section class="section section--green stand"><div class="container">'
+             '<div class="section-head center" style="margin-inline:auto"><h2 data-reveal>' + s['h2'] + '</h2>'
+             + ''.join('<p data-reveal>' + x + '</p>' for x in lead4) + '</div>'
+             '<div class="grid grid-4 stand__grid" data-seq>' + cards + '</div></div></section>')
+
+    # 5. who it is for: three audiences beside a photograph of the online format
+    s = secs[4]; lead5, items = pairs(s)
+    who = ''.join('<div class="tth-who" data-reveal><h3>' + t + '</h3><p>' + x + '</p></div>' for t, x in items)
+    body += ('<section class="section"><div class="container sf-split">'
+             '<div class="sf-split__text"><h2 data-reveal>' + s['h2'] + '</h2>'
+             + ''.join('<p class="sf-lead" data-reveal>' + x + '</p>' for x in lead5) + who + '</div>'
+             + _sf_photo('tth-online') +
+             '</div></section>')
+
+    # 6. take the next step: the request form, and the programme scope under it
+    s = secs[5]; ps = paras(s)
+    scope = [p for p in ps if _txt(p).startswith('Programme scope')]
+    rest = [p for p in ps if p not in scope]
+    body += ('<section class="section section--surface tth-next" id="programme-guide"><div class="container">'
+             '<div class="section-head center" style="margin-inline:auto"><h2 data-reveal>' + s['h2'] + '</h2>'
+             + ''.join('<p' + (' class="lead"' if k == 0 else '') + ' data-reveal>' + _inner(p) + '</p>' for k, p in enumerate(rest)) + '</div>'
+             '<div class="prose prose--wide">' + _guide_form(CTA) + '</div>'
+             + ''.join('<p class="tth-scope" data-reveal>' + _inner(p) + '</p>' for p in scope) +
+             '</div></section>')
+    return layout(page, body)
+
+RENDERERS[TTH_URL] = talk_that_helps
 
 
 # ====================================================================== Business Development: client photos in place of the stock ones

@@ -430,6 +430,7 @@ HERO_IMAGES = {
     '/pages/our-social-foundation': 'social-foundation',
     '/pages/our-social-foundation/i-am-not-afraid': 'sf-i-am-not-afraid',
     '/pages/our-social-foundation/dare-to-dream': 'sf-dare-to-dream',
+    '/pages/talk-that-helps': 'talk-that-helps',
 }
 
 def take_lead(page, content):

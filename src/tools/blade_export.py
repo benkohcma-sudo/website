@@ -3,7 +3,7 @@
 
     /usr/bin/python3 src/build.py && /usr/bin/python3 src/tools/blade_export.py
 
-Writes laravel/resources/views/social-foundation/*.blade.php from the pages in dist/.
+Writes laravel/resources/views/{social-foundation,workshops}/*.blade.php from the pages in dist/.
 Run it again after any change to those pages; the views are regenerated, never edited by hand.
 """
 import os, re, html
@@ -11,12 +11,14 @@ import testimonies
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 DIST = os.path.join(ROOT, 'dist')
-OUT = os.path.join(ROOT, 'laravel', 'resources', 'views', 'social-foundation')
+OUT = os.path.join(ROOT, 'laravel', 'resources', 'views')
 
-PAGES = [   # (url, view file)
-    ('/pages/our-social-foundation', 'index'),
-    ('/pages/our-social-foundation/i-am-not-afraid', 'i-am-not-afraid'),
-    ('/pages/our-social-foundation/dare-to-dream', 'dare-to-dream'),
+PAGES = [   # (url, view file under resources/views)
+    ('/pages/our-social-foundation', 'social-foundation/index'),
+    ('/pages/our-social-foundation/i-am-not-afraid', 'social-foundation/i-am-not-afraid'),
+    ('/pages/our-social-foundation/dare-to-dream', 'social-foundation/dare-to-dream'),
+    ('/coaching-skill-training-course-and-workshop', 'workshops/leading-with-impact'),
+    ('/pages/talk-that-helps', 'workshops/talk-that-helps'),
 ]
 
 
@@ -55,8 +57,8 @@ def blade(url, name):
            "{{-- If the layout already opens <main>, delete this wrapper and keep what is inside it. --}}\n"
            "<main class=\"page-enter\">\n%s\n</main>\n"
            "@endsection\n") % (title, url, q(title), q(desc), head, main)
-    os.makedirs(OUT, exist_ok=True)
     path = os.path.join(OUT, name + '.blade.php')
+    os.makedirs(os.path.dirname(path), exist_ok=True)
     open(path, 'w', encoding='utf-8').write(out)
     return path, len(out)
 

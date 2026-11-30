@@ -19,6 +19,8 @@ PAGES = [   # (built page, template file, template name)
     (SF, 'template-social-foundation.php', 'Our Social Foundation'),
     (SF + '/i-am-not-afraid', 'template-sf-i-am-not-afraid.php', 'Social Foundation - I Am NOT Afraid'),
     (SF + '/dare-to-dream', 'template-sf-dare-to-dream.php', 'Social Foundation - Dare to Dream'),
+    ('/coaching-skill-training-course-and-workshop', 'template-leading-with-impact.php', 'Coaching Workshop - Leading with Impact'),
+    ('/pages/talk-that-helps', 'template-talk-that-helps.php', 'Talk That Helps'),
 ]
 
 
@@ -65,7 +67,8 @@ def template(url, fname, tname):
 
 FUNCTIONS = r"""<?php
 /**
- * Our Social Foundation: loads the new design's stylesheet and scripts on its three page templates only.
+ * Loads the new design's stylesheet and scripts on the new page templates only
+ * (Our Social Foundation and its two camps, Leading with Impact, Talk That Helps).
  *
  * In the theme's functions.php add:
  *     require get_theme_file_path( 'functions-social-foundation.php' );
@@ -75,6 +78,8 @@ add_action( 'wp_enqueue_scripts', function () {
 		'page-templates/template-social-foundation.php',
 		'page-templates/template-sf-i-am-not-afraid.php',
 		'page-templates/template-sf-dare-to-dream.php',
+		'page-templates/template-leading-with-impact.php',
+		'page-templates/template-talk-that-helps.php',
 	);
 	if ( ! is_page_template( $templates ) ) {
 		return;

@@ -1,6 +1,7 @@
 <?php
 /**
- * Our Social Foundation: loads the new design's stylesheet and scripts on its three page templates only.
+ * Loads the new design's stylesheet and scripts on the new page templates only
+ * (Our Social Foundation and its two camps, Leading with Impact, Talk That Helps).
  *
  * In the theme's functions.php add:
  *     require get_theme_file_path( 'functions-social-foundation.php' );
@@ -10,6 +11,8 @@ add_action( 'wp_enqueue_scripts', function () {
 		'page-templates/template-social-foundation.php',
 		'page-templates/template-sf-i-am-not-afraid.php',
 		'page-templates/template-sf-dare-to-dream.php',
+		'page-templates/template-leading-with-impact.php',
+		'page-templates/template-talk-that-helps.php',
 	);
 	if ( ! is_page_template( $templates ) ) {
 		return;
